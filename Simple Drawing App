@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(DrawingApp());
+
+class DrawingApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Simple Drawing App',
+      home: DrawingPage(),
+    );
+  }
+}
+
+class DrawingPage extends StatefulWidget {
+  @override
+  _DrawingPageState createState() => _DrawingPageState();
+}
+
+class _DrawingPageState extends State<DrawingPage> {
+  List<DrawnLine> lines = [];
+  DrawnLine? currentLine;
+  Color selectedColor = Colors.black;
+
+  void startDrawing(DragStartDetails details) {
+    setState(() {
+      currentLine = DrawnLine([details.localPosition], selectedColor);
+      lines.add(currentLine!);
+    });
+  }
+
+  void keepDrawing(DragUpdateDetails details) {
+    setState(() {
+      currentLine?.points.add(details.localPosition);
+    });
+  }
+
+  void endDrawing(DragEndDetails details) {
+    setState(() {
+      currentLine = null;
+    });
+  }
+
+  void clearCanvas() {
+    setState(() {
+      lines.clear();
+    });
+  }
+
+  Widget buildColorPalette() {
+    List<Color> colors = [
+      Colors.black,
+      Colors.red,
+      Colors.green,
+      Colors.blue,
+      Colors.yellow,
+      Colors.orange,
+      Colors.purple,
+    ];
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: colors
+          .map((color) => GestureDetector(
+                onTap: () {
+                  setState(() {
+                    selectedColor = color;
+                  });
+                },
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.black,
+                      width: selectedColor == color ? 3 : 1,
+                    ),
+                  ),
+                ),
+              ))
+          .toList(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Simple Drawing App'),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.clear),
+            onPressed: clearCanvas,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onPanStart: startDrawing,
+              onPanUpdate: keepDrawing,
+              onPanEnd: endDrawing,
+              child: CustomPaint(
+                painter: DrawingPainter(lines),
+                child: Container(color: Colors.white),
+              ),
+            ),
+          ),
+          SizedBox(height: 10),
+          Text('Choose Color:'),
+          SizedBox(height: 10),
+          buildColorPalette(),
+          SizedBox(height: 10),
+        ],
+      ),
+    );
+  }
+}
+
+class DrawnLine {
+  List<Offset> points;
+  Color color;
+
+  DrawnLine(this.points, this.color);
+}
+
+class DrawingPainter extends CustomPainter {
+  final List<DrawnLine> lines;
+
+  DrawingPainter(this.lines);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var line in lines) {
+      Paint paint = Paint()
+        ..color = line.color
+        ..strokeWidth = 4.0
+        ..strokeCap = StrokeCap.round;
+
+      for (int i = 0; i < line.points.length - 1; i++) {
+        if (line.points[i] != null && line.points[i + 1] != null) {
+          canvas.drawLine(line.points[i], line.points[i + 1], paint);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return true;
+  }
+}
